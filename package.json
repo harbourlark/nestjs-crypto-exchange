@@ -1,0 +1,42 @@
+{
+  "name": "nestjs-crypto-exchange",
+  "version": "0.1.0",
+  "description": "NestJS v11 module for live crypto market data across 10 exchanges and Hyperliquid perpetuals, with Swagger, SSE streams and zero API keys. Built on the Siebly TypeScript SDKs.",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/cli.js",
+    "smoke": "npm run build && node dist/smoke.js"
+  },
+  "keywords": [
+    "nestjs",
+    "typescript",
+    "hyperliquid",
+    "crypto",
+    "market-data",
+    "openapi",
+    "swagger",
+    "sse",
+    "orderbook",
+    "funding-rate",
+    "binance",
+    "bybit",
+    "okx",
+    "coinbase",
+    "kraken"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/harbourlark/nestjs-crypto-exchange.git"
+  },
+  "homepage": "https://docs.siebly.com/"
+}
