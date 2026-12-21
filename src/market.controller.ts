@@ -9,6 +9,11 @@ import {
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Observable } from 'rxjs';
+import {
+  computeOrderBookImbalance,
+  rankHyperliquidFundingExtremes,
+  summariseCrossExchangeSpread,
+} from './analytics.js';
 import { ExchangeRegistryService } from './exchange-registry.service.js';
 import { HyperliquidService } from './hyperliquid.service.js';
 import { ALL_EXCHANGES, VALID_CANDLE_INTERVALS } from './types.js';
@@ -94,6 +99,59 @@ export class MarketController {
       cleanDepth: validateIntegerRange(depth, 5, 1, 50, 'depth'),
     }));
     return this.registry.getOrderbook(cleanExchange, cleanSymbol, cleanDepth);
+  }
+
+  @Get('analytics/spread/:symbol')
+  @ApiTags('Analytics')
+  @ApiOperation({ summary: 'Cross-exchange spread, dispersion and best buy/sell venue summary' })
+  @ApiParam({ name: 'symbol', example: 'BTC' })
+  @ApiQuery({ name: 'exchanges', required: false, example: 'hyperliquid,binance,bybit,okx' })
+  async spreadAnalytics(@Param('symbol') symbol: string, @Query('exchanges') exchanges?: string) {
+    const { cleanSymbol, selected } = runValidated(() => ({
+      cleanSymbol: validateSymbol(symbol),
+      selected: exchanges !== undefined
+        ? parseStrictExchanges(exchanges, this.registry.listExchanges().map((e) => e.id))
+        : undefined,
+    }));
+    const comparison = await this.registry.comparePrices(cleanSymbol, selected);
+    return summariseCrossExchangeSpread(comparison);
+  }
+
+  @Get('analytics/orderbook/:exchange/:symbol')
+  @ApiTags('Analytics')
+  @ApiOperation({ summary: 'Order book depth imbalance, bid/ask ratio and micro-price for one exchange' })
+  @ApiParam({ name: 'exchange', enum: ALL_EXCHANGES })
+  @ApiParam({ name: 'symbol', example: 'ETH' })
+  @ApiQuery({ name: 'depth', required: false, example: 10 })
+  async orderbookAnalytics(
+    @Param('exchange') exchange: string,
+    @Param('symbol') symbol: string,
+    @Query('depth') depth?: string,
+  ) {
+    const { cleanExchange, cleanSymbol, cleanDepth } = runValidated(() => ({
+      cleanExchange: validateExchangeId(exchange),
+      cleanSymbol: validateSymbol(symbol),
+      cleanDepth: validateIntegerRange(depth, 10, 1, 50, 'depth'),
+    }));
+    const book = await this.registry.getOrderbook(cleanExchange, cleanSymbol, cleanDepth);
+    return computeOrderBookImbalance(book, cleanDepth);
+  }
+
+  @Get('analytics/hyperliquid/funding')
+  @ApiTags('Analytics')
+  @ApiOperation({ summary: 'Rank Hyperliquid perpetuals by highest positive and most negative funding rates' })
+  @ApiQuery({ name: 'coins', required: false, example: 'BTC,ETH,SOL,HYPE' })
+  @ApiQuery({ name: 'top', required: false, example: 5 })
+  async hyperliquidFundingAnalytics(
+    @Query('coins') coins?: string,
+    @Query('top') top?: string,
+  ) {
+    const { cleanCoins, cleanTop } = runValidated(() => ({
+      cleanCoins: parseStrictCoins(coins),
+      cleanTop: validateIntegerRange(top, 5, 1, 50, 'top'),
+    }));
+    const perps = await this.hyperliquid.getPerps(cleanCoins ?? []);
+    return rankHyperliquidFundingExtremes(perps, cleanTop);
   }
 
   @Get('hyperliquid/perps')

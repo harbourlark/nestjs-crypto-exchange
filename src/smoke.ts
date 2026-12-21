@@ -1,6 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
+import type {
+  CrossExchangeSpreadSummary,
+  FundingExtremesRanking,
+  OrderBookImbalance,
+} from './analytics.js';
 import { createApp } from './app.js';
 import { clearClientCache, publicClientCacheSize } from './clients.js';
 import type {
@@ -62,7 +67,7 @@ async function main(): Promise<void> {
   await check('openapi', async () => {
     const spec = await get<{ openapi: string; info: { version: string }; paths: Record<string, unknown> }>('/docs-json');
     const v1 = Object.keys(spec.paths).filter((p) => p.startsWith('/v1/'));
-    assert(spec.openapi.startsWith('3.') && spec.info.version === '0.1.1' && v1.length >= 8, 'spec check failed');
+    assert(spec.openapi.startsWith('3.') && spec.info.version === '0.2.0' && v1.length >= 11, 'spec check failed');
     return `OpenAPI ${spec.openapi} v${spec.info.version}, ${v1.length} v1 paths`;
   });
 
@@ -99,6 +104,26 @@ async function main(): Promise<void> {
     return `bid ${b.bids[0]?.price} ask ${b.asks[0]?.price} spread ${b.spreadBps} bps, depth ${b.bids.length}/${b.asks.length}`;
   });
 
+  await check('analytics spread BTC (10/10)', async () => {
+    const s = await get<CrossExchangeSpreadSummary>('/v1/analytics/spread/BTC');
+    assert(s.venueCount === 10 && s.errorCount === 0 && s.medianMidPrice !== null, 'spread summary failed');
+    return `${s.venueCount}/10 venues, buy ${s.bestBuyExchange}@${s.bestBuyAsk}, sell ${s.bestSellExchange}@${s.bestSellBid}, dispersion ${s.midDispersionBps} bps`;
+  });
+
+  await check('analytics orderbook imbalance hyperliquid ETH', async () => {
+    const ob = await get<OrderBookImbalance>('/v1/analytics/orderbook/hyperliquid/ETH?depth=10');
+    assert(ob.levelsUsed === 10 && ob.totalDepthUsd > 0 && ob.imbalance >= -1 && ob.imbalance <= 1, 'imbalance failed');
+    return `levels ${ob.levelsUsed}, bid $${Math.round(ob.bidDepthUsd)}, ask $${Math.round(ob.askDepthUsd)}, imbalance ${ob.imbalance}, micro ${ob.microPrice}`;
+  });
+
+  await check('analytics hyperliquid funding extremes', async () => {
+    const f = await get<FundingExtremesRanking>('/v1/analytics/hyperliquid/funding?top=5');
+    assert(f.totalMarkets > 50 && f.totalOpenInterestUsd > 0, `expected >50 markets, got ${f.totalMarkets}`);
+    const topPos = f.topPositive[0];
+    const topNeg = f.topNegative[0];
+    return `${f.totalMarkets} markets, top+ ${topPos?.coin ?? 'none'}(${topPos?.fundingAprPercent ?? 0}%), top- ${topNeg?.coin ?? 'none'}(${topNeg?.fundingAprPercent ?? 0}%)`;
+  });
+
   await check('hyperliquid perps', async () => {
     const rows = await get<HyperliquidPerp[]>('/v1/hyperliquid/perps?coins=BTC,ETH,SOL,HYPE,BTC');
     assert(rows.length === 4, `got ${rows.length}`);
@@ -127,6 +152,9 @@ async function main(): Promise<void> {
       '/v1/orderbook/hyperliquid/ETH?depth=0',
       '/v1/orderbook/hyperliquid/ETH?depth=999',
       '/v1/orderbook/hyperliquid/ETH?depth=abc',
+      '/v1/analytics/spread/BTC?exchanges=badvenue',
+      '/v1/analytics/orderbook/hyperliquid/ETH?depth=0',
+      '/v1/analytics/hyperliquid/funding?top=999',
       '/v1/hyperliquid/perps?coins=BTC,BAD$COIN',
       '/v1/hyperliquid/candles/BTC?interval=99h',
       '/v1/hyperliquid/candles/BTC?limit=999',
@@ -142,7 +170,7 @@ async function main(): Promise<void> {
     const helpOut = execFileSync(process.execPath, ['dist/cli.js', '--help'], { encoding: 'utf8' });
     assert(helpOut.includes('Usage: nestjs-crypto-exchange'), 'missing usage text');
     const verOut = execFileSync(process.execPath, ['dist/cli.js', '--version'], { encoding: 'utf8' }).trim();
-    assert(verOut === '0.1.1', `unexpected version ${verOut}`);
+    assert(verOut === '0.2.0', `unexpected version ${verOut}`);
     let badExit = 0;
     try {
       execFileSync(process.execPath, ['dist/cli.js', '--not-a-flag'], { stdio: 'pipe' });

@@ -23,9 +23,9 @@ export async function createApp(options: CreateAppOptions = {}): Promise<INestAp
   const config = new DocumentBuilder()
     .setTitle('nestjs-crypto-exchange')
     .setDescription(
-      'Live market data for 10 crypto exchanges and Hyperliquid perpetuals, built on the Siebly TypeScript SDKs.',
+      'Live market data and analytics for 10 crypto exchanges and Hyperliquid perpetuals, built on the Siebly TypeScript SDKs.',
     )
-    .setVersion('0.1.1')
+    .setVersion('0.2.0')
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: 'docs-json' });

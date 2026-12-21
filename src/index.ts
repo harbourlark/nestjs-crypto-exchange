@@ -1,3 +1,13 @@
+export {
+  computeOrderBookImbalance,
+  rankHyperliquidFundingExtremes,
+  summariseCandles,
+  summariseCrossExchangeSpread,
+  type CandleSummary,
+  type CrossExchangeSpreadSummary,
+  type FundingExtremesRanking,
+  type OrderBookImbalance,
+} from './analytics.js';
 export { AppModule, createApp, type CreateAppOptions } from './app.js';
 export {
   clearClientCache,

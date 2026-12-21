@@ -5,7 +5,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A NestJS v11 module for live crypto market data across 10 exchanges, plus Hyperliquid perpetuals, OHLCV candles, public account summaries and Server-Sent Events (SSE) streams. OpenAPI 3 and Swagger UI come built in, and every public endpoint works with zero API keys.
+A NestJS v11 module for live crypto market data and analytics across 10 exchanges, plus Hyperliquid perpetuals, OHLCV candles, public account summaries and Server-Sent Events (SSE) streams. OpenAPI 3 and Swagger UI come built in, and every public endpoint works with zero API keys.
 
 All exchange calls go through the open-source [Siebly](https://siebly.io) TypeScript SDKs ([siebly.com](https://siebly.com)), so there are no hand-written REST clients, no hardcoded exchange URLs and no manual request signing to maintain. Full SDK documentation is at [docs.siebly.com](https://docs.siebly.com/), including the [Hyperliquid SDK guide](https://docs.siebly.com/hyperliquid/).
 
@@ -17,6 +17,7 @@ HTTP / SSE Client (or Swagger UI at /docs)
         v
 MarketController (/v1/*)
   |-- Validation (src/validation.ts -> HTTP 400 on bad params)
+  |-- Pure Analytics (src/analytics.ts -> subpath nestjs-crypto-exchange/analytics)
   |-- ExchangeRegistryService  ---> Lazy Siebly REST Client Cache (src/clients.ts)
   |                                   |-- @siebly/hyperliquid-api
   |                                   |-- binance, bybit-api, okx-api, bitget-api
@@ -27,18 +28,18 @@ MarketController (/v1/*)
 
 ## Supported Exchanges and Siebly SDKs
 
-| Exchange | npm package | Source | Market format |
-| --- | --- | --- | --- |
-| Hyperliquid | `@siebly/hyperliquid-api` | [github.com/sieblyio/hyperliquid-api](https://github.com/sieblyio/hyperliquid-api) | `BTC-PERP` |
-| Binance | `binance` | [github.com/tiagosiebler/binance](https://github.com/tiagosiebler/binance) | `BTCUSDT` |
-| Bybit | `bybit-api` | [github.com/tiagosiebler/bybit-api](https://github.com/tiagosiebler/bybit-api) | `BTCUSDT` |
-| OKX | `okx-api` | [github.com/tiagosiebler/okx-api](https://github.com/tiagosiebler/okx-api) | `BTC-USDT` |
-| Bitget | `bitget-api` | [github.com/tiagosiebler/bitget-api](https://github.com/tiagosiebler/bitget-api) | `BTCUSDT` |
-| KuCoin | `kucoin-api` | [github.com/tiagosiebler/kucoin-api](https://github.com/tiagosiebler/kucoin-api) | `BTC-USDT` |
-| Gate.io | `gateio-api` | [github.com/tiagosiebler/gateio-api](https://github.com/tiagosiebler/gateio-api) | `BTC_USDT` |
-| Coinbase | `coinbase-api` | [github.com/tiagosiebler/coinbase-api](https://github.com/tiagosiebler/coinbase-api) | `BTC-USD` |
-| Kraken | `@siebly/kraken-api` | [github.com/sieblyio/kraken-api](https://github.com/sieblyio/kraken-api) | `XBTUSD` |
-| HTX | `@siebly/htx-api` | [github.com/sieblyio/htx-api](https://github.com/sieblyio/htx-api) | `btcusdt` |
+| Exchange | npm package | Source | Docs | Market format |
+| --- | --- | --- | --- | --- |
+| Hyperliquid | `@siebly/hyperliquid-api` | [github.com/sieblyio/hyperliquid-api](https://github.com/sieblyio/hyperliquid-api) | [docs.siebly.com/hyperliquid/](https://docs.siebly.com/hyperliquid/) | `BTC-PERP` |
+| Binance | `binance` | [github.com/tiagosiebler/binance](https://github.com/tiagosiebler/binance) | [docs.siebly.com/binance/](https://docs.siebly.com/binance/) | `BTCUSDT` |
+| Bybit | `bybit-api` | [github.com/tiagosiebler/bybit-api](https://github.com/tiagosiebler/bybit-api) | [docs.siebly.com/bybit/](https://docs.siebly.com/bybit/) | `BTCUSDT` |
+| OKX | `okx-api` | [github.com/tiagosiebler/okx-api](https://github.com/tiagosiebler/okx-api) | [docs.siebly.com/okx/](https://docs.siebly.com/okx/) | `BTC-USDT` |
+| Bitget | `bitget-api` | [github.com/tiagosiebler/bitget-api](https://github.com/tiagosiebler/bitget-api) | [docs.siebly.com/bitget/](https://docs.siebly.com/bitget/) | `BTCUSDT` |
+| KuCoin | `kucoin-api` | [github.com/tiagosiebler/kucoin-api](https://github.com/tiagosiebler/kucoin-api) | [docs.siebly.com/kucoin/](https://docs.siebly.com/kucoin/) | `BTC-USDT` |
+| Gate.io | `gateio-api` | [github.com/tiagosiebler/gateio-api](https://github.com/tiagosiebler/gateio-api) | [docs.siebly.com/gateio/](https://docs.siebly.com/gateio/) | `BTC_USDT` |
+| Coinbase | `coinbase-api` | [github.com/tiagosiebler/coinbase-api](https://github.com/tiagosiebler/coinbase-api) | [docs.siebly.com/coinbase/](https://docs.siebly.com/coinbase/) | `BTC-USD` |
+| Kraken | `@siebly/kraken-api` | [github.com/sieblyio/kraken-api](https://github.com/sieblyio/kraken-api) | [docs.siebly.com/kraken/](https://docs.siebly.com/kraken/) | `XBTUSD` |
+| HTX | `@siebly/htx-api` | [github.com/sieblyio/htx-api](https://github.com/sieblyio/htx-api) | [docs.siebly.com/htx/](https://docs.siebly.com/htx/) | `btcusdt` |
 
 ## Quickstart
 
@@ -60,9 +61,10 @@ node dist/cli.js --help
 node dist/cli.js --version
 ```
 
-Run the zero-key live mainnet smoke suite:
+Run the zero-network unit test suite or the live mainnet smoke suite:
 
 ```bash
+npm test
 npm run smoke
 ```
 
@@ -74,13 +76,29 @@ npm run smoke
 | `GET` | `/v1/exchanges` | None | List supported exchanges and the Siebly SDK behind each one |
 | `GET` | `/v1/prices/:symbol` | `exchanges` (optional CSV) | Best bid/ask, mid price and cross-exchange spread across all 10 or selected exchanges |
 | `GET` | `/v1/orderbook/:exchange/:symbol` | `depth` (1 to 50, default 5) | Normalised bids, asks, spread in bps and top-of-book USD depth |
+| `GET` | `/v1/analytics/spread/:symbol` | `exchanges` (optional CSV) | Best buy/sell venues, gross cross-venue spread bps, median mid and dispersion |
+| `GET` | `/v1/analytics/orderbook/:exchange/:symbol` | `depth` (1 to 50, default 10) | Signed order book imbalance, bid/ask depth ratio and top-of-book micro-price |
+| `GET` | `/v1/analytics/hyperliquid/funding` | `coins` (optional CSV), `top` (1 to 50, default 5) | Top positive and negative Hyperliquid funding rates, average APR and total OI |
 | `GET` | `/v1/hyperliquid/perps` | `coins` (optional CSV) | Hyperliquid mark/oracle prices, hourly funding, APR, open interest and 24h volume |
 | `GET` | `/v1/hyperliquid/candles/:coin` | `interval`, `limit` (1 to 500, default 24) | Hyperliquid OHLCV candles |
 | `GET` | `/v1/hyperliquid/account/:wallet` | None | Public Hyperliquid perpetual account summary and open positions for any `0x` wallet or vault |
 | `GET` | `/v1/hyperliquid/stream/mids` | `coins` (optional CSV) | Server-Sent Events stream backed by `@siebly/hyperliquid-api` `WebsocketClient` (`allMids`) |
 | `GET` | `/docs` / `/docs-json` | None | Interactive Swagger UI and OpenAPI 3 JSON schema |
 
-Invalid symbols, unknown exchange IDs, out-of-range `depth` or `limit` values, unsupported candle intervals and malformed EVM addresses return HTTP `400 Bad Request` with a clear message.
+Invalid symbols, unknown exchange IDs, out-of-range `depth`, `limit` or `top` values, unsupported candle intervals and malformed EVM addresses return HTTP `400 Bad Request` with a clear message.
+
+## Pure Analytics Subpath (`nestjs-crypto-exchange/analytics`)
+
+Import the pure analytics helpers directly without booting a NestJS container:
+
+```ts
+import {
+  computeOrderBookImbalance,
+  rankHyperliquidFundingExtremes,
+  summariseCandles,
+  summariseCrossExchangeSpread,
+} from 'nestjs-crypto-exchange/analytics';
+```
 
 ## Using `CryptoExchangeModule` in your NestJS app
 
@@ -92,6 +110,7 @@ import {
   CryptoExchangeModule,
   ExchangeRegistryService,
   HyperliquidService,
+  summariseCrossExchangeSpread,
 } from 'nestjs-crypto-exchange';
 
 @Module({
@@ -117,7 +136,7 @@ export class MarketSnapshotService {
       this.registry.comparePrices('BTC'),
       this.hyperliquid.getPerps(['BTC', 'ETH', 'SOL', 'HYPE']),
     ]);
-    return { btc, perps };
+    return { spread: summariseCrossExchangeSpread(btc), perps };
   }
 }
 ```
