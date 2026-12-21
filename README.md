@@ -1,25 +1,46 @@
 # nestjs-crypto-exchange
 
-A NestJS v11 module for live crypto market data across 10 exchanges, plus Hyperliquid perpetuals, candles, accounts and Server-Sent Events streams. Swagger UI and OpenAPI come built in, and every public endpoint works with zero API keys.
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white)](https://nestjs.com/)
+[![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Every exchange call goes through the open-source [Siebly](https://siebly.io) TypeScript SDKs, so there are no hand-written REST clients, no hardcoded URLs and no request signing to maintain. Full SDK guides live at [docs.siebly.com](https://docs.siebly.com/), with a dedicated [Hyperliquid guide](https://docs.siebly.com/hyperliquid/).
+A NestJS v11 module for live crypto market data across 10 exchanges, plus Hyperliquid perpetuals, OHLCV candles, public account summaries and Server-Sent Events (SSE) streams. OpenAPI 3 and Swagger UI come built in, and every public endpoint works with zero API keys.
 
-## Exchanges and SDKs
+All exchange calls go through the open-source [Siebly](https://siebly.io) TypeScript SDKs ([siebly.com](https://siebly.com)), so there are no hand-written REST clients, no hardcoded exchange URLs and no manual request signing to maintain. Full SDK documentation is at [docs.siebly.com](https://docs.siebly.com/), including the [Hyperliquid SDK guide](https://docs.siebly.com/hyperliquid/).
 
-| Exchange | npm package | Source |
-| --- | --- | --- |
-| Hyperliquid | `@siebly/hyperliquid-api` | [github.com/sieblyio/hyperliquid-api](https://github.com/sieblyio/hyperliquid-api) |
-| Binance | `binance` | [github.com/sieblyio/binance](https://github.com/sieblyio/binance) |
-| Bybit | `bybit-api` | [github.com/sieblyio/bybit-api](https://github.com/sieblyio/bybit-api) |
-| OKX | `okx-api` | [github.com/sieblyio/okx-api](https://github.com/sieblyio/okx-api) |
-| Bitget | `bitget-api` | [github.com/sieblyio/bitget-api](https://github.com/sieblyio/bitget-api) |
-| KuCoin | `kucoin-api` | [github.com/sieblyio/kucoin-api](https://github.com/sieblyio/kucoin-api) |
-| Gate | `gateio-api` | [github.com/sieblyio/gateio-api](https://github.com/sieblyio/gateio-api) |
-| Coinbase | `coinbase-api` | [github.com/sieblyio/coinbase-api](https://github.com/sieblyio/coinbase-api) |
-| Kraken | `@siebly/kraken-api` | [github.com/sieblyio/kraken-api](https://github.com/sieblyio/kraken-api) |
-| HTX | `@siebly/htx-api` | [github.com/sieblyio/htx-api](https://github.com/sieblyio/htx-api) |
+## Architecture
 
-## Quick start
+```text
+HTTP / SSE Client (or Swagger UI at /docs)
+        |
+        v
+MarketController (/v1/*)
+  |-- Validation (src/validation.ts -> HTTP 400 on bad params)
+  |-- ExchangeRegistryService  ---> Lazy Siebly REST Client Cache (src/clients.ts)
+  |                                   |-- @siebly/hyperliquid-api
+  |                                   |-- binance, bybit-api, okx-api, bitget-api
+  |                                   |-- kucoin-api, gateio-api, coinbase-api
+  |                                   +-- @siebly/kraken-api, @siebly/htx-api
+  +-- HyperliquidService       ---> @siebly/hyperliquid-api (REST + WebsocketClient allMids -> RxJS SSE)
+```
+
+## Supported Exchanges and Siebly SDKs
+
+| Exchange | npm package | Source | Market format |
+| --- | --- | --- | --- |
+| Hyperliquid | `@siebly/hyperliquid-api` | [github.com/sieblyio/hyperliquid-api](https://github.com/sieblyio/hyperliquid-api) | `BTC-PERP` |
+| Binance | `binance` | [github.com/sieblyio/binance](https://github.com/sieblyio/binance) | `BTCUSDT` |
+| Bybit | `bybit-api` | [github.com/sieblyio/bybit-api](https://github.com/sieblyio/bybit-api) | `BTCUSDT` |
+| OKX | `okx-api` | [github.com/sieblyio/okx-api](https://github.com/sieblyio/okx-api) | `BTC-USDT` |
+| Bitget | `bitget-api` | [github.com/sieblyio/bitget-api](https://github.com/sieblyio/bitget-api) | `BTCUSDT` |
+| KuCoin | `kucoin-api` | [github.com/sieblyio/kucoin-api](https://github.com/sieblyio/kucoin-api) | `BTC-USDT` |
+| Gate.io | `gateio-api` | [github.com/sieblyio/gateio-api](https://github.com/sieblyio/gateio-api) | `BTC_USDT` |
+| Coinbase | `coinbase-api` | [github.com/sieblyio/coinbase-api](https://github.com/sieblyio/coinbase-api) | `BTC-USD` |
+| Kraken | `@siebly/kraken-api` | [github.com/sieblyio/kraken-api](https://github.com/sieblyio/kraken-api) | `XBTUSD` |
+| HTX | `@siebly/htx-api` | [github.com/sieblyio/htx-api](https://github.com/sieblyio/htx-api) | `btcusdt` |
+
+## Quickstart
 
 ```bash
 git clone https://github.com/harbourlark/nestjs-crypto-exchange.git
@@ -27,10 +48,43 @@ cd nestjs-crypto-exchange
 npm install
 npm run build
 npm start
-# open http://localhost:3000/docs
 ```
 
-## Use it in your own NestJS app
+Open `http://localhost:3000/docs` for Swagger UI or `http://localhost:3000/docs-json` for the OpenAPI 3 specification.
+
+CLI options:
+
+```bash
+node dist/cli.js --port 4000 --host 127.0.0.1 --cors
+node dist/cli.js --help
+node dist/cli.js --version
+```
+
+Run the zero-key live mainnet smoke suite:
+
+```bash
+npm run smoke
+```
+
+## Endpoints
+
+| Method | Path | Query params | Description |
+| --- | --- | --- | --- |
+| `GET` | `/v1/health` | None | Health status, configured exchanges and cached Siebly SDK client count |
+| `GET` | `/v1/exchanges` | None | List supported exchanges and the Siebly SDK behind each one |
+| `GET` | `/v1/prices/:symbol` | `exchanges` (optional CSV) | Best bid/ask, mid price and cross-exchange spread across all 10 or selected exchanges |
+| `GET` | `/v1/orderbook/:exchange/:symbol` | `depth` (1 to 50, default 5) | Normalised bids, asks, spread in bps and top-of-book USD depth |
+| `GET` | `/v1/hyperliquid/perps` | `coins` (optional CSV) | Hyperliquid mark/oracle prices, hourly funding, APR, open interest and 24h volume |
+| `GET` | `/v1/hyperliquid/candles/:coin` | `interval`, `limit` (1 to 500, default 24) | Hyperliquid OHLCV candles |
+| `GET` | `/v1/hyperliquid/account/:wallet` | None | Public Hyperliquid perpetual account summary and open positions for any `0x` wallet or vault |
+| `GET` | `/v1/hyperliquid/stream/mids` | `coins` (optional CSV) | Server-Sent Events stream backed by `@siebly/hyperliquid-api` `WebsocketClient` (`allMids`) |
+| `GET` | `/docs` / `/docs-json` | None | Interactive Swagger UI and OpenAPI 3 JSON schema |
+
+Invalid symbols, unknown exchange IDs, out-of-range `depth` or `limit` values, unsupported candle intervals and malformed EVM addresses return HTTP `400 Bad Request` with a clear message.
+
+## Using `CryptoExchangeModule` in your NestJS app
+
+Import `CryptoExchangeModule.forRoot()` into any NestJS module. Set `controllers: false` if you only want the injectable services without mounting `/v1/*`.
 
 ```ts
 import { Injectable, Module } from '@nestjs/common';
@@ -43,68 +97,54 @@ import {
 @Module({
   imports: [
     CryptoExchangeModule.forRoot({
-      exchanges: ['hyperliquid', 'binance', 'bybit', 'okx', 'coinbase', 'kraken'],
-      timeoutMs: 8_000,
+      exchanges: ['hyperliquid', 'binance', 'bybit', 'okx', 'coinbase'],
+      timeoutMs: 8000,
+      controllers: false,
     }),
   ],
-  providers: [PriceReporter],
 })
-export class AppModule {}
+export class TradingDataModule {}
 
 @Injectable()
-export class PriceReporter {
+export class MarketSnapshotService {
   constructor(
     private readonly registry: ExchangeRegistryService,
     private readonly hyperliquid: HyperliquidService,
   ) {}
 
   async snapshot() {
-    const btc = await this.registry.comparePrices('BTC');
-    const perps = await this.hyperliquid.getPerps(['BTC', 'ETH']);
+    const [btc, perps] = await Promise.all([
+      this.registry.comparePrices('BTC'),
+      this.hyperliquid.getPerps(['BTC', 'ETH', 'SOL', 'HYPE']),
+    ]);
     return { btc, perps };
   }
 }
 ```
 
-Pass `controllers: false` to `forRoot()` if you only want the injectable services without the `/v1` routes.
+## Security and API Keys
 
-## Endpoints
+Every endpoint in this starter reads public market data and requires no API keys.
 
-| Method | Path | Description |
-| --- | --- | --- |
-| GET | `/v1/health` | Health and configured exchanges |
-| GET | `/v1/exchanges` | Supported exchanges and their SDKs |
-| GET | `/v1/prices/:symbol` | Best bid, ask and mid across all exchanges |
-| GET | `/v1/orderbook/:exchange/:symbol?depth=5` | Normalised order book |
-| GET | `/v1/hyperliquid/perps?coins=BTC,ETH,SOL,HYPE` | Mark price, hourly funding, annualised rate, open interest |
-| GET | `/v1/hyperliquid/candles/:coin?interval=1h&limit=24` | OHLCV candles |
-| GET | `/v1/hyperliquid/account/:wallet` | Public account summary for a wallet or vault |
-| GET (SSE) | `/v1/hyperliquid/stream/mids?coins=BTC,ETH,SOL` | Live mid prices over Server-Sent Events |
+If you extend this NestJS module with private exchange endpoints (balances, account state or order placement), always:
 
-Swagger UI is served at `/docs` and the OpenAPI JSON at `/docs-json`.
+- Restrict every exchange API key with a strict IP whitelist.
+- Grant only the minimum permissions required (never enable withdrawals on an API key).
+- On Hyperliquid, use a dedicated API wallet (agent wallet) rather than your main wallet private key, and keep credentials in environment variables or a secrets manager rather than source control.
 
-```bash
-curl http://localhost:3000/v1/prices/BTC
-curl -N "http://localhost:3000/v1/hyperliquid/stream/mids?coins=BTC,ETH"
-```
+## Troubleshooting
 
-## Live smoke test
+- **Port already in use**: pass `--port 3001` or set `PORT=3001`.
+- **Single exchange timeout**: `GET /v1/prices/:symbol` uses `Promise.allSettled` with a per-exchange timeout (`timeoutMs`, default `10000`), so one slow venue appears in `errors` without blocking the other 9 exchanges.
+- **SSE stream behind a reverse proxy**: disable response buffering (for example `proxy_buffering off;` in Nginx) so `event: mids` frames flush immediately.
 
-`npm run smoke` boots the app on an ephemeral port and checks all nine routes against mainnet, with no API keys. It requires every one of the 10 exchanges to answer, then closes the SSE stream and the app cleanly.
+## Related Flagship Starters
 
-## Adding authenticated endpoints
-
-Every Siebly SDK also supports private endpoints such as balances and order placement. If you extend this module with them:
-
-- Lock each API key to a strict IP whitelist of your servers.
-- Grant only the minimum permissions the feature needs (read only for dashboards, no withdrawal rights unless genuinely required).
-- Load keys from environment variables or a secrets manager, never from source control.
-
-## Learn more
-
-- Siebly SDKs: [siebly.io](https://siebly.io) and [siebly.com](https://siebly.com)
-- Documentation: [docs.siebly.com](https://docs.siebly.com/)
-- Hyperliquid TypeScript guide: [docs.siebly.com/hyperliquid](https://docs.siebly.com/hyperliquid/)
+- [nextjs-crypto-dashboard](https://github.com/harbourlark/nextjs-crypto-dashboard): Next.js 15 App Router dashboard with 10-exchange prices and Hyperliquid SSE
+- [hono-crypto-market-api](https://github.com/harbourlark/hono-crypto-market-api): Hono REST and SSE market data API with OpenAPI
+- [trpc-crypto-market-api](https://github.com/harbourlark/trpc-crypto-market-api): End-to-end typed tRPC v11 crypto market API
+- [hyperliquid-api-mcp](https://github.com/harbourlark/hyperliquid-api-mcp): Hyperliquid MCP server built on `@siebly/hyperliquid-api`
+- [crypto-exchange-mcp-server](https://github.com/harbourlark/crypto-exchange-mcp-server): Multi-exchange MCP server across all 10 Siebly SDKs
 
 ## Licence
 

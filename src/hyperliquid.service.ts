@@ -10,9 +10,9 @@ import {
   fetchHyperliquidAccount,
   fetchHyperliquidCandles,
   fetchHyperliquidPerps,
-  normalizeBase,
 } from './exchanges.js';
 import type { Candle, HyperliquidAccount, HyperliquidPerp, MidPriceUpdate } from './types.js';
+import { validateSymbol } from './validation.js';
 
 const quietLogger: DefaultLogger = {
   trace: () => undefined,
@@ -38,7 +38,15 @@ export class HyperliquidService implements OnModuleDestroy {
 
   /** Live mid prices from the Hyperliquid allMids channel. Unsubscribing closes the socket. */
   streamMids(coins: readonly string[] = ['BTC', 'ETH', 'SOL', 'HYPE']): Observable<MessageEvent> {
-    const wanted = coins.map((c) => normalizeBase(c)).filter(Boolean);
+    const seen = new Set<string>();
+    const wanted: string[] = [];
+    for (const raw of coins) {
+      const coin = validateSymbol(raw, 'coin');
+      if (!seen.has(coin)) {
+        seen.add(coin);
+        wanted.push(coin);
+      }
+    }
     return new Observable<MessageEvent>((subscriber) => {
       const client = new WebsocketClient({ connectionTimeout: 10_000 }, quietLogger);
       this.clients.add(client);
@@ -54,7 +62,10 @@ export class HyperliquidService implements OnModuleDestroy {
         if (updates.length > 0) subscriber.next({ type: 'mids', data: { updates } });
       });
       client.on('exception', (err: unknown) => {
-        subscriber.next({ type: 'error', data: { message: err instanceof Error ? err.message : String(err) } });
+        subscriber.next({
+          type: 'error',
+          data: { message: err instanceof Error ? err.message : String(err) },
+        });
       });
       client.subscribe({ type: 'allMids' }).catch((err: unknown) => subscriber.error(err));
 

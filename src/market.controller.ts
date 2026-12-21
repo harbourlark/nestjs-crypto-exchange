@@ -10,18 +10,28 @@ import {
 import { ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger';
 import type { Observable } from 'rxjs';
 import { ExchangeRegistryService } from './exchange-registry.service.js';
-import { isCandleInterval, isExchangeId } from './exchanges.js';
 import { HyperliquidService } from './hyperliquid.service.js';
 import { ALL_EXCHANGES, VALID_CANDLE_INTERVALS } from './types.js';
+import {
+  ValidationError,
+  parseStrictCoins,
+  parseStrictExchanges,
+  validateCandleInterval,
+  validateEvmAddress,
+  validateExchangeId,
+  validateIntegerRange,
+  validateSymbol,
+} from './validation.js';
 
-function splitCoins(csv?: string): string[] | undefined {
-  const list = csv?.split(',').map((c) => c.trim()).filter(Boolean);
-  return list && list.length > 0 ? list : undefined;
-}
-
-function toInt(raw: string | undefined, fallback: number): number {
-  const n = raw === undefined ? fallback : Number.parseInt(raw, 10);
-  return Number.isFinite(n) ? n : fallback;
+function runValidated<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      throw new BadRequestException(err.message);
+    }
+    throw err;
+  }
 }
 
 @Controller('v1')
@@ -33,10 +43,16 @@ export class MarketController {
 
   @Get('health')
   @ApiTags('Meta')
-  @ApiOperation({ summary: 'Service health and configured exchanges' })
+  @ApiOperation({ summary: 'Service health, configured exchanges and cached Siebly SDK clients' })
   health() {
     const exchanges = this.registry.listExchanges().map((e) => e.id);
-    return { status: 'ok', exchanges: exchanges.length, ids: exchanges, time: new Date().toISOString() };
+    return {
+      status: 'ok',
+      exchanges: exchanges.length,
+      cachedClients: this.registry.cachedClientCount(),
+      ids: exchanges,
+      time: new Date().toISOString(),
+    };
   }
 
   @Get('exchanges')
@@ -48,10 +64,17 @@ export class MarketController {
 
   @Get('prices/:symbol')
   @ApiTags('Markets')
-  @ApiOperation({ summary: 'Compare best bid and ask for a base asset across all exchanges' })
+  @ApiOperation({ summary: 'Compare best bid and ask for a base asset across configured or selected exchanges' })
   @ApiParam({ name: 'symbol', example: 'BTC' })
-  prices(@Param('symbol') symbol: string) {
-    return this.registry.comparePrices(symbol);
+  @ApiQuery({ name: 'exchanges', required: false, example: 'hyperliquid,binance,bybit' })
+  prices(@Param('symbol') symbol: string, @Query('exchanges') exchanges?: string) {
+    const { cleanSymbol, selected } = runValidated(() => ({
+      cleanSymbol: validateSymbol(symbol),
+      selected: exchanges !== undefined
+        ? parseStrictExchanges(exchanges, this.registry.listExchanges().map((e) => e.id))
+        : undefined,
+    }));
+    return this.registry.comparePrices(cleanSymbol, selected);
   }
 
   @Get('orderbook/:exchange/:symbol')
@@ -65,8 +88,12 @@ export class MarketController {
     @Param('symbol') symbol: string,
     @Query('depth') depth?: string,
   ) {
-    if (!isExchangeId(exchange)) throw new BadRequestException(`Unknown exchange: ${exchange}`);
-    return this.registry.getOrderbook(exchange, symbol, toInt(depth, 5));
+    const { cleanExchange, cleanSymbol, cleanDepth } = runValidated(() => ({
+      cleanExchange: validateExchangeId(exchange),
+      cleanSymbol: validateSymbol(symbol),
+      cleanDepth: validateIntegerRange(depth, 5, 1, 50, 'depth'),
+    }));
+    return this.registry.getOrderbook(cleanExchange, cleanSymbol, cleanDepth);
   }
 
   @Get('hyperliquid/perps')
@@ -74,7 +101,8 @@ export class MarketController {
   @ApiOperation({ summary: 'Hyperliquid perps: mark price, hourly funding, APR and open interest' })
   @ApiQuery({ name: 'coins', required: false, example: 'BTC,ETH,SOL,HYPE' })
   perps(@Query('coins') coins?: string) {
-    return this.hyperliquid.getPerps(splitCoins(coins));
+    const cleanCoins = runValidated(() => parseStrictCoins(coins));
+    return this.hyperliquid.getPerps(cleanCoins);
   }
 
   @Get('hyperliquid/candles/:coin')
@@ -85,11 +113,15 @@ export class MarketController {
   @ApiQuery({ name: 'limit', required: false, example: 24 })
   candles(
     @Param('coin') coin: string,
-    @Query('interval') interval = '1h',
+    @Query('interval') interval?: string,
     @Query('limit') limit?: string,
   ) {
-    if (!isCandleInterval(interval)) throw new BadRequestException(`Invalid interval: ${interval}`);
-    return this.hyperliquid.getCandles(coin, interval, toInt(limit, 24));
+    const { cleanCoin, cleanInterval, cleanLimit } = runValidated(() => ({
+      cleanCoin: validateSymbol(coin, 'coin'),
+      cleanInterval: validateCandleInterval(interval, '1h'),
+      cleanLimit: validateIntegerRange(limit, 24, 1, 500, 'limit'),
+    }));
+    return this.hyperliquid.getCandles(cleanCoin, cleanInterval, cleanLimit);
   }
 
   @Get('hyperliquid/account/:wallet')
@@ -97,8 +129,8 @@ export class MarketController {
   @ApiOperation({ summary: 'Public Hyperliquid perp account summary for any wallet or vault' })
   @ApiParam({ name: 'wallet', example: '0xdfc24b077bc1425ad1dea75bcb6f8158e10df303' })
   async account(@Param('wallet') wallet: string) {
-    if (!/^0x[a-fA-F0-9]{40}$/.test(wallet)) throw new BadRequestException('Wallet must be a 0x EVM address');
-    return this.hyperliquid.getAccount(wallet);
+    const cleanWallet = runValidated(() => validateEvmAddress(wallet));
+    return this.hyperliquid.getAccount(cleanWallet);
   }
 
   @Sse('hyperliquid/stream/mids')
@@ -107,6 +139,7 @@ export class MarketController {
   @ApiProduces('text/event-stream')
   @ApiQuery({ name: 'coins', required: false, example: 'BTC,ETH,SOL' })
   streamMids(@Query('coins') coins?: string): Observable<MessageEvent> {
-    return this.hyperliquid.streamMids(splitCoins(coins));
+    const cleanCoins = runValidated(() => parseStrictCoins(coins));
+    return this.hyperliquid.streamMids(cleanCoins);
   }
 }

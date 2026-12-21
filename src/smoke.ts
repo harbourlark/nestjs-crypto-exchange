@@ -1,6 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { createApp } from './app.js';
+import { clearClientCache, publicClientCacheSize } from './clients.js';
 import type {
   Candle,
   ComparePricesResult,
@@ -29,7 +31,10 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 async function main(): Promise<void> {
-  const app = await createApp({ logger: false });
+  clearClientCache();
+  assert(publicClientCacheSize() === 0, 'client cache should start empty');
+
+  const app = await createApp({ logger: false, cors: true });
   await app.listen(0, '127.0.0.1');
   const server: Server = app.getHttpServer();
   const address: AddressInfo | string | null = server.address();
@@ -43,17 +48,22 @@ async function main(): Promise<void> {
     return body;
   }
 
-  await check('health', async () => {
-    const h = await get<{ status: string; exchanges: number }>('/v1/health');
-    assert(h.status === 'ok' && h.exchanges === 10, 'expected 10 exchanges');
-    return `${h.status}, ${h.exchanges} exchanges`;
+  async function expectStatus(path: string, status: number): Promise<void> {
+    const res = await fetch(base + path);
+    assert(res.status === status, `${path} expected ${status}, got ${res.status}`);
+  }
+
+  await check('health (cold cache)', async () => {
+    const h = await get<{ status: string; exchanges: number; cachedClients: number }>('/v1/health');
+    assert(h.status === 'ok' && h.exchanges === 10 && h.cachedClients === 0, 'expected 10 exchanges, 0 cached');
+    return `${h.status}, ${h.exchanges} exchanges, ${h.cachedClients} cached clients`;
   });
 
   await check('openapi', async () => {
-    const spec = await get<{ openapi: string; paths: Record<string, unknown> }>('/docs-json');
+    const spec = await get<{ openapi: string; info: { version: string }; paths: Record<string, unknown> }>('/docs-json');
     const v1 = Object.keys(spec.paths).filter((p) => p.startsWith('/v1/'));
-    assert(spec.openapi.startsWith('3.') && v1.length >= 8, 'spec missing v1 paths');
-    return `OpenAPI ${spec.openapi}, ${v1.length} v1 paths`;
+    assert(spec.openapi.startsWith('3.') && spec.info.version === '0.1.1' && v1.length >= 8, 'spec check failed');
+    return `OpenAPI ${spec.openapi} v${spec.info.version}, ${v1.length} v1 paths`;
   });
 
   await check('exchanges', async () => {
@@ -62,13 +72,25 @@ async function main(): Promise<void> {
     return `${list.length}/10: ${list.map((e) => e.id).join(', ')}`;
   });
 
-  await check('prices BTC', async () => {
+  await check('prices BTC (10/10 exchanges)', async () => {
     const r = await get<ComparePricesResult>('/v1/prices/BTC');
     assert(r.tickers.length === 10 && r.errors.length === 0, `ok ${r.tickers.length}, errors ${JSON.stringify(r.errors)}`);
     const mids = r.tickers.map((t) => t.midPrice);
     const min = Math.min(...mids);
     const max = Math.max(...mids);
     return `${r.tickers.length}/10 ok, ${r.errors.length} errors, min ${min} max ${max} spread ${(((max - min) / min) * 10_000).toFixed(2)} bps`;
+  });
+
+  await check('prices ETH subset + deduplication', async () => {
+    const r = await get<ComparePricesResult>('/v1/prices/ETH?exchanges=hyperliquid,binance,hyperliquid');
+    assert(r.tickers.length === 2 && r.errors.length === 0, `expected 2 deduplicated tickers, got ${r.tickers.length}`);
+    return `${r.tickers.map((t) => `${t.exchange}=${t.midPrice}`).join(', ')}`;
+  });
+
+  await check('warm client cache reuse', async () => {
+    const h = await get<{ cachedClients: number }>('/v1/health');
+    assert(h.cachedClients === 10 && publicClientCacheSize() === 10, `expected 10 cached clients, got ${h.cachedClients}`);
+    return `${h.cachedClients}/10 Siebly SDK clients reused across requests`;
   });
 
   await check('orderbook hyperliquid ETH', async () => {
@@ -78,7 +100,7 @@ async function main(): Promise<void> {
   });
 
   await check('hyperliquid perps', async () => {
-    const rows = await get<HyperliquidPerp[]>('/v1/hyperliquid/perps?coins=BTC,ETH,SOL,HYPE');
+    const rows = await get<HyperliquidPerp[]>('/v1/hyperliquid/perps?coins=BTC,ETH,SOL,HYPE,BTC');
     assert(rows.length === 4, `got ${rows.length}`);
     return rows
       .map((p) => `${p.coin} mark ${p.markPrice} fund1h ${p.fundingRateHourly} APR ${p.fundingAprPercent}% OI $${Math.round(p.openInterestUsd / 1e6)}M`)
@@ -95,6 +117,40 @@ async function main(): Promise<void> {
     const a = await get<HyperliquidAccount>('/v1/hyperliquid/account/0xdfc24b077bc1425ad1dea75bcb6f8158e10df303');
     assert(Number.isFinite(a.accountValue) && a.accountValue > 0, 'no account value');
     return `account value $${Math.round(a.accountValue).toLocaleString('en-GB')}, ${a.positions.length} positions`;
+  });
+
+  await check('HTTP 400 validation checks', async () => {
+    const badPaths = [
+      '/v1/prices/BTC$BAD',
+      '/v1/prices/BTC?exchanges=unknownex',
+      '/v1/orderbook/unknownex/BTC',
+      '/v1/orderbook/hyperliquid/ETH?depth=0',
+      '/v1/orderbook/hyperliquid/ETH?depth=999',
+      '/v1/orderbook/hyperliquid/ETH?depth=abc',
+      '/v1/hyperliquid/perps?coins=BTC,BAD$COIN',
+      '/v1/hyperliquid/candles/BTC?interval=99h',
+      '/v1/hyperliquid/candles/BTC?limit=999',
+      '/v1/hyperliquid/account/not-an-address',
+    ];
+    for (const p of badPaths) {
+      await expectStatus(p, 400);
+    }
+    return `${badPaths.length}/${badPaths.length} rejected with HTTP 400`;
+  });
+
+  await check('CLI --help, --version and bad flag exit 2', async () => {
+    const helpOut = execFileSync(process.execPath, ['dist/cli.js', '--help'], { encoding: 'utf8' });
+    assert(helpOut.includes('Usage: nestjs-crypto-exchange'), 'missing usage text');
+    const verOut = execFileSync(process.execPath, ['dist/cli.js', '--version'], { encoding: 'utf8' }).trim();
+    assert(verOut === '0.1.1', `unexpected version ${verOut}`);
+    let badExit = 0;
+    try {
+      execFileSync(process.execPath, ['dist/cli.js', '--not-a-flag'], { stdio: 'pipe' });
+    } catch (err: unknown) {
+      badExit = (err as { status?: number }).status ?? 0;
+    }
+    assert(badExit === 2, `expected exit 2, got ${badExit}`);
+    return `help ok, version ${verOut}, unknown flag exit ${badExit}`;
   });
 
   await check('hyperliquid SSE mids', async () => {

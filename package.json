@@ -1,20 +1,41 @@
 {
   "name": "nestjs-crypto-exchange",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "NestJS v11 module for live crypto market data across 10 exchanges and Hyperliquid perpetuals, with Swagger, SSE streams and zero API keys. Built on the Siebly TypeScript SDKs.",
+  "author": "harbourlark",
   "license": "MIT",
-  "main": "./dist/index.js",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "nestjs-crypto-exchange": "./dist/cli.js"
+  },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm run build",
     "start": "node dist/cli.js",
     "smoke": "npm run build && node dist/smoke.js"
   },
   "keywords": [
     "nestjs",
+    "nestjs-module",
     "typescript",
     "hyperliquid",
+    "hyperliquid-api",
+    "hyperliquid-sdk",
+    "hyperliquid-typescript-sdk",
+    "binance",
+    "binance-api",
+    "binance-typescript-sdk",
+    "crypto-exchange-api",
     "crypto",
     "market-data",
     "openapi",
@@ -22,17 +43,25 @@
     "sse",
     "orderbook",
     "funding-rate",
-    "binance",
     "bybit",
     "okx",
+    "bitget",
+    "kucoin",
+    "gateio",
     "coinbase",
-    "kraken"
+    "kraken",
+    "htx",
+    "siebly"
   ],
   "engines": {
     "node": ">=20.0.0"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/smoke.js",
+    "!dist/smoke.d.ts",
+    "README.md",
+    "LICENSE"
   ],
   "repository": {
     "type": "git",
