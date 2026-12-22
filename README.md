@@ -31,13 +31,13 @@ MarketController (/v1/*)
 | Exchange | npm package | Source | Docs | Market format |
 | --- | --- | --- | --- | --- |
 | Hyperliquid | `@siebly/hyperliquid-api` | [github.com/sieblyio/hyperliquid-api](https://github.com/sieblyio/hyperliquid-api) | [docs.siebly.com/hyperliquid/](https://docs.siebly.com/hyperliquid/) | `BTC-PERP` |
-| Binance | `binance` | [github.com/tiagosiebler/binance](https://github.com/sieblyio/binance) | [docs.siebly.com/binance/](https://docs.siebly.com/binance/) | `BTCUSDT` |
-| Bybit | `bybit-api` | [github.com/tiagosiebler/bybit-api](https://github.com/sieblyio/bybit-api) | [docs.siebly.com/bybit/](https://docs.siebly.com/bybit/) | `BTCUSDT` |
-| OKX | `okx-api` | [github.com/tiagosiebler/okx-api](https://github.com/sieblyio/okx-api) | [docs.siebly.com/okx/](https://docs.siebly.com/okx/) | `BTC-USDT` |
-| Bitget | `bitget-api` | [github.com/tiagosiebler/bitget-api](https://github.com/sieblyio/bitget-api) | [docs.siebly.com/bitget/](https://docs.siebly.com/bitget/) | `BTCUSDT` |
-| KuCoin | `kucoin-api` | [github.com/tiagosiebler/kucoin-api](https://github.com/sieblyio/kucoin-api) | [docs.siebly.com/kucoin/](https://docs.siebly.com/kucoin/) | `BTC-USDT` |
-| Gate.io | `gateio-api` | [github.com/tiagosiebler/gateio-api](https://github.com/sieblyio/gateio-api) | [docs.siebly.com/gateio/](https://docs.siebly.com/gateio/) | `BTC_USDT` |
-| Coinbase | `coinbase-api` | [github.com/tiagosiebler/coinbase-api](https://github.com/sieblyio/coinbase-api) | [docs.siebly.com/coinbase/](https://docs.siebly.com/coinbase/) | `BTC-USD` |
+| Binance | `binance` | [github.com/sieblyio/binance](https://github.com/sieblyio/binance) | [docs.siebly.com/binance/](https://docs.siebly.com/binance/) | `BTCUSDT` |
+| Bybit | `bybit-api` | [github.com/sieblyio/bybit-api](https://github.com/sieblyio/bybit-api) | [docs.siebly.com/bybit/](https://docs.siebly.com/bybit/) | `BTCUSDT` |
+| OKX | `okx-api` | [github.com/sieblyio/okx-api](https://github.com/sieblyio/okx-api) | [docs.siebly.com/okx/](https://docs.siebly.com/okx/) | `BTC-USDT` |
+| Bitget | `bitget-api` | [github.com/sieblyio/bitget-api](https://github.com/sieblyio/bitget-api) | [docs.siebly.com/bitget/](https://docs.siebly.com/bitget/) | `BTCUSDT` |
+| KuCoin | `kucoin-api` | [github.com/sieblyio/kucoin-api](https://github.com/sieblyio/kucoin-api) | [docs.siebly.com/kucoin/](https://docs.siebly.com/kucoin/) | `BTC-USDT` |
+| Gate.io | `gateio-api` | [github.com/sieblyio/gateio-api](https://github.com/sieblyio/gateio-api) | [docs.siebly.com/gateio/](https://docs.siebly.com/gateio/) | `BTC_USDT` |
+| Coinbase | `coinbase-api` | [github.com/sieblyio/coinbase-api](https://github.com/sieblyio/coinbase-api) | [docs.siebly.com/coinbase/](https://docs.siebly.com/coinbase/) | `BTC-USD` |
 | Kraken | `@siebly/kraken-api` | [github.com/sieblyio/kraken-api](https://github.com/sieblyio/kraken-api) | [docs.siebly.com/kraken/](https://docs.siebly.com/kraken/) | `XBTUSD` |
 | HTX | `@siebly/htx-api` | [github.com/sieblyio/htx-api](https://github.com/sieblyio/htx-api) | [docs.siebly.com/htx/](https://docs.siebly.com/htx/) | `btcusdt` |
 
