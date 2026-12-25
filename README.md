@@ -1,5 +1,6 @@
 # nestjs-crypto-exchange
 
+[![npm version](https://img.shields.io/npm/v/nestjs-crypto-exchange.svg)](https://www.npmjs.com/package/nestjs-crypto-exchange)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs&logoColor=white)](https://nestjs.com/)
 [![Node.js](https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
