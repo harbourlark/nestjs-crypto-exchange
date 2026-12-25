@@ -56,7 +56,11 @@
     "coinbase",
     "kraken",
     "htx",
-    "siebly"
+    "siebly",
+    "hyperliquid-javascript-sdk",
+    "bybit-api",
+    "okx-api",
+    "crypto-exchange-api-typescript"
   ],
   "engines": {
     "node": ">=20.0.0"
@@ -66,7 +70,8 @@
     "!dist/smoke.js",
     "!dist/smoke.d.ts",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "llms.txt"
   ],
   "repository": {
     "type": "git",
